@@ -4,7 +4,7 @@ from adsenrich.bibcodes import BibcodeGenerator
 
 from adsmanparse.exceptions import NoParsedDataException
 
-from adsmanparse.utils import convert_to_hyphen
+from adsmanparse.utils import balance_parentheses, convert_to_hyphen
 
 fix_ampersand = re.compile(r"(&amp;)(.*?)(;)")
 check_alphanumeric = re.compile(r"[A-Za-z]")
@@ -98,7 +98,7 @@ class Translator(object):
                 for a in affil:
                     aff = a.get("affPubRaw", None)
                     if aff:
-                        affarray.append(aff)
+                        affarray.append(balance_parentheses(aff))
                         affid = a.get("affPubID", None)
                         aid_out = {}
                         if affid:

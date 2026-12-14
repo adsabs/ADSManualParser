@@ -27,6 +27,115 @@ def convert_to_hyphen(text: str) -> str:
     return DASH_RE.sub("-", text)
 
 
+AFFIL_DELIMITERS = ",;"
+
+
+def balance_parentheses(text: str, delimiters: str = AFFIL_DELIMITERS) -> str:
+    """
+    Repair unbalanced parentheses in an affiliation string, so that the
+    string can be safely wrapped in an ADS tagged-format affil label
+    such as "AA(...)".
+
+    - An unmatched "(" is closed just before the next delimiter (comma or
+      semicolon) at the same nesting depth, or at the end of the string:
+        "Felix Aguilar (OAFA, San Juan" -> "Felix Aguilar (OAFA), San Juan"
+    - An unmatched ")" gets an opener just after the previous delimiter
+      at the same nesting depth, or at the start of the string:
+        "Univ. X, OAFA), San Juan" -> "Univ. X, (OAFA), San Juan"
+    - A stray paren that would enclose nothing is removed instead:
+        "Univ. X (, San Juan" -> "Univ. X , San Juan"
+
+    Strings that are already balanced are returned unchanged.
+    """
+    if not text or ("(" not in text and ")" not in text):
+        return text
+
+    # Find unmatched openers (left on the stack) and unmatched closers.
+    stack: list[int] = []
+    unmatched_close: list[int] = []
+    for i, c in enumerate(text):
+        if c == "(":
+            stack.append(i)
+        elif c == ")":
+            if stack:
+                stack.pop()
+            else:
+                unmatched_close.append(i)
+    if not stack and not unmatched_close:
+        return text
+
+    n = len(text)
+    # insert[p] holds text to insert before text[p] (p may equal n)
+    insert: dict[int, str] = {}
+    remove: set[int] = set()
+
+    # Innermost unmatched opener first, so its closer lands first; outer
+    # openers then jump over the already-repaired inner group.
+    close_pos: dict[int, int] = {}
+    for i in reversed(stack):
+        depth = 0
+        j = n
+        k = i + 1
+        while k < n:
+            c = text[k]
+            if k in close_pos:
+                k = close_pos[k]
+                continue
+            if c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+            elif depth == 0 and c in delimiters:
+                j = k
+                break
+            k += 1
+        # don't leave whitespace between the content and the new ")"
+        while j > i + 1 and text[j - 1].isspace():
+            j -= 1
+        if text[i + 1 : j].strip():
+            insert[j] = insert.get(j, "") + ")"
+            close_pos[i] = j
+        else:
+            remove.add(i)
+            close_pos[i] = i + 1
+
+    # Leftmost unmatched closer first; later ones jump back over it.
+    open_pos: dict[int, int] = {}
+    for i in unmatched_close:
+        depth = 0
+        j = 0
+        k = i - 1
+        while k >= 0:
+            c = text[k]
+            if k in open_pos:
+                k = open_pos[k] - 1
+                continue
+            if c == ")":
+                depth += 1
+            elif c == "(":
+                depth -= 1
+            elif depth == 0 and c in delimiters:
+                j = k + 1
+                break
+            k -= 1
+        # don't leave whitespace between the new "(" and the content
+        while j < i and text[j].isspace():
+            j += 1
+        if text[j:i].strip():
+            insert[j] = insert.get(j, "") + "("
+            open_pos[i] = j
+        else:
+            remove.add(i)
+            open_pos[i] = i
+
+    out: list[str] = []
+    for p in range(n + 1):
+        out.append(insert.get(p, ""))
+        if p < n and p not in remove:
+            out.append(text[p])
+    return "".join(out)
+
+
 def has_body(data):
     try:
         soup = BeautifulSoup(data, "lxml-xml")
