@@ -13,6 +13,8 @@ from adsingestp.parsers.dubcore import DublinCoreParser
 from adsingestp.parsers.elsevier import ElsevierParser
 from adsingestp.parsers.jats import JATSParser
 from adsingestp.parsers.wiley import WileyParser
+from adsingestp.parsers.ieee import IEEEParser
+from adsingestp.parsers.springer import SpringerParser
 from adsputils import load_config, setup_logging
 
 from adsmanparse import (
@@ -34,6 +36,8 @@ PARSER_TYPES = {
     "copernicus": CopernicusParser(),
     "wiley": WileyParser(),
     "dubcore": DublinCoreParser(),
+    "ieee": IEEEParser(),
+    "springer": SpringerParser(),
 }
 
 proj_home = os.path.realpath(os.path.join(os.path.dirname(__file__), "./"))

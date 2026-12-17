@@ -96,6 +96,5 @@ DEPRECATED_TITLES = [
     r"^References",
     r"Reviewers",
     r"Contributors",
-    r"Contibutors",
     r"About the Editor",
 ]
