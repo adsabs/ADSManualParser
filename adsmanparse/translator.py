@@ -63,6 +63,13 @@ class Translator(object):
         native = name.get("native_lang", None)
         outname = None
         if surname:
+            if not suffix:
+                # Some publishers include a generational suffix in the surname.
+                match = re.fullmatch(
+                    r"(.+?)(?:\s*,\s*|\s+)((?:Jr|Sr)\.?|II|III|IV)", surname.strip()
+                )
+                if match:
+                    surname, suffix = match.groups()
             outname = surname
             if given_name:
                 if prefix:
